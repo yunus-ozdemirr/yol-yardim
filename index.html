@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YolDostu — Yol Yardım Platformu (DEMO)</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e2230; --border:#2a2f3d;
+    --text:#e8eaf0; --muted:#8b93a7; --accent:#f59e0b; --accent2:#fbbf24;
+    --green:#22c55e; --red:#ef4444; --blue:#3b82f6; --purple:#a78bfa;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:var(--bg);color:var(--text);min-height:100vh}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+  /* ===== TOP BAR ===== */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+  .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}
+  .logo .ic{font-size:26px}
+  .logo span b{color:var(--accent)}
+  .demo-badge{font-size:11px;background:var(--red);color:#fff;padding:2px 8px;border-radius:20px;margin-left:8px;letter-spacing:1px}
+  .role-switch{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:12px;border:1px solid var(--border)}
+  .role-switch button{background:none;border:none;color:var(--muted);padding:8px 18px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600;transition:.2s}
+  .role-switch button.active{background:var(--accent);color:#111}
+  .role-switch button:hover:not(.active){color:var(--text)}
+
+  .view{display:none;padding:24px;max-width:1400px;margin:0 auto}
+  .view.active{display:block}
+
+  /* ===== PHONE FRAME (Müşteri) ===== */
+  .customer-layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .phone{width:390px;height:800px;background:#000;border-radius:44px;padding:12px;box-shadow:0 24px 70px rgba(0,0,0,.6);flex-shrink:0;position:relative}
+  .phone::before{content:'';position:absolute;top:22px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#000;border-radius:16px;z-index:20}
+  .screen{width:100%;height:100%;background:var(--panel);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .statusbar{display:flex;justify-content:space-between;padding:14px 26px 6px;font-size:12px;color:var(--muted);flex-shrink:0}
+  .app-body{flex:1;overflow-y:auto;padding:12px 16px 90px}
+  .app-nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:var(--panel2);border-top:1px solid var(--border);padding:8px 0 18px;z-index:10}
+  .app-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .app-nav button .i{font-size:20px}
+  .app-nav button.active{color:var(--accent)}
+  .side-info{max-width:420px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+  .side-info h3{margin-bottom:10px;font-size:16px}
+  .side-info p,.side-info li{font-size:13px;color:var(--muted);line-height:1.6}
+  .side-info ul{padding-left:18px;margin-top:8px}
+  .side-info li b{color:var(--text)}
+
+  /* app screens */
+  .app-screen{display:none}
+  .app-screen.active{display:block;animation:fadeIn .25s}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .greeting{font-size:22px;font-weight:700;margin:8px 4px 2px}
+  .greeting small{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:2px}
+  .sos-btn{width:100%;margin:16px 0;background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:18px;padding:22px;color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 8px 30px rgba(239,68,68,.35);transition:.15s}
+  .sos-btn:active{transform:scale(.97)}
+  .sos-btn small{display:block;font-weight:400;font-size:12px;opacity:.9;margin-top:4px}
+  .cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 16px}
+  .cat{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:12px 4px;text-align:center;cursor:pointer;transition:.15s}
+  .cat:hover{border-color:var(--accent)}
+  .cat.sel{border-color:var(--accent);background:rgba(245,158,11,.12)}
+  .cat .i{font-size:24px}
+  .cat .t{font-size:10.5px;color:var(--muted);margin-top:4px}
+  .cat.sel .t{color:var(--accent)}
+
+  .card{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .card h4{font-size:14px;margin-bottom:8px}
+  .muted{color:var(--muted);font-size:12px}
+  label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input.f,textarea.f,select.f{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:14px;outline:none}
+  input.f:focus,textarea.f:focus,select.f:focus{border-color:var(--accent)}
+  .btn{display:inline-block;background:var(--accent);color:#111;border:none;border-radius:12px;padding:13px 20px;font-size:14px;font-weight:700;cursor:pointer;transition:.15s;text-align:center}
+  .btn:hover{background:var(--accent2)}
+  .btn:active{transform:scale(.98)}
+  .btn.full{width:100%;margin-top:14px}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.green{background:var(--green);color:#fff}
+  .btn.sm{padding:8px 14px;font-size:12.5px;border-radius:9px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  .photo-row{display:flex;gap:8px;margin-top:6px}
+  .photo-slot{width:64px;height:64px;border:1.5px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);cursor:pointer;transition:.15s}
+  .photo-slot:hover{border-color:var(--accent)}
+  .photo-slot.filled{border-style:solid;border-color:var(--green);background:linear-gradient(135deg,#2b3040,#1a1e2a);font-size:26px}
+
+  /* fake map */
+  .map{position:relative;height:190px;border-radius:12px;overflow:hidden;background:#1b2436;border:1px solid var(--border);margin-top:8px}
+  .map svg{position:absolute;inset:0;width:100%;height:100%}
+  .pin{position:absolute;font-size:24px;transform:translate(-50%,-90%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+  .truck-marker{position:absolute;font-size:24px;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;z-index:5}
+  .map-label{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.55);font-size:10.5px;padding:3px 8px;border-radius:6px;color:#cfd6e4}
+
+  .otp-boxes{display:flex;gap:10px;justify-content:center;margin:18px 0}
+  .otp-boxes input{width:52px;height:60px;text-align:center;font-size:24px;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;color:var(--text);outline:none}
+  .otp-boxes input:focus{border-color:var(--accent)}
+
+  .offer{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;transition:.2s}
+  .offer.best{border-color:var(--accent)}
+  .offer .top{display:flex;justify-content:space-between;align-items:center}
+  .offer .firm{font-weight:700;font-size:14px}
+  .offer .price{font-size:18px;font-weight:800;color:var(--accent)}
+  .offer .meta{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin:7px 0 10px}
+  .stars{color:#fbbf24}
+  .badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;letter-spacing:.3px}
+  .badge.doping{background:rgba(167,139,250,.18);color:var(--purple)}
+  .badge.green{background:rgba(34,197,94,.15);color:var(--green)}
+  .badge.amber{background:rgba(245,158,11,.15);color:var(--accent)}
+  .badge.red{background:rgba(239,68,68,.15);color:var(--red)}
+  .badge.blue{background:rgba(59,130,246,.15);color:var(--blue)}
+
+  .steps{margin:14px 0}
+  .step{display:flex;gap:12px;padding:10px 0;opacity:.35;transition:.3s}
+  .step.done,.step.now{opacity:1}
+  .step .dot{width:26px;height:26px;border-radius:50%;background:var(--panel2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+  .step.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+  .step.now .dot{border-color:var(--accent);color:var(--accent);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.4)}50%{box-shadow:0 0 0 7px rgba(245,158,11,0)}}
+  .step .tx{font-size:13px}
+  .step .tx small{display:block;color:var(--muted);font-size:11px}
+
+  .rate-stars{display:flex;gap:8px;justify-content:center;font-size:34px;margin:16px 0;cursor:pointer}
+  .rate-stars span{color:#3a4053;transition:.15s}
+  .rate-stars span.on{color:#fbbf24}
+
+  .contact-box{background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(34,197,94,.04));border:1px solid rgba(34,197,94,.4);border-radius:var(--radius);padding:16px;text-align:center;margin:12px 0}
+  .contact-box .tel{font-size:22px;font-weight:800;color:var(--green);margin:6px 0}
+
+  /* ===== FIRMA / ADMIN LAYOUT ===== */
+  .panel-layout{display:flex;gap:20px;align-items:flex-start}
+  .sidebar{width:230px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;flex-shrink:0;position:sticky;top:90px}
+  .sidebar .who{display:flex;gap:10px;align-items:center;padding:8px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .sidebar .avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ef4444);display:flex;align-items:center;justify-content:center;font-size:20px}
+  .sidebar .who b{font-size:13.5px;display:block}
+  .sidebar .who small{font-size:11px;color:var(--muted)}
+  .sidebar button.nav{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;color:var(--muted);padding:11px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;text-align:left;transition:.15s}
+  .sidebar button.nav:hover{color:var(--text);background:var(--panel2)}
+  .sidebar button.nav.active{background:rgba(245,158,11,.12);color:var(--accent);font-weight:600}
+  .sidebar .cred{margin-top:14px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+  .sidebar .cred .n{font-size:26px;font-weight:800;color:var(--accent)}
+  .sidebar .cred small{color:var(--muted);font-size:11px}
+  .panel-main{flex:1;min-width:0}
+  .panel-screen{display:none}
+  .panel-screen.active{display:block;animation:fadeIn .25s}
+  .panel-screen h2{font-size:20px;margin-bottom:4px}
+  .panel-screen .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .stat .n{font-size:24px;font-weight:800;margin:4px 0 2px}
+  .stat .l{font-size:12px;color:var(--muted)}
+  .stat .d{font-size:11px;margin-top:4px}
+  .up{color:var(--green)} .down{color:var(--red)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--border)}
+  td{padding:11px 12px;border-bottom:1px solid rgba(42,47,61,.55)}
+  tr:last-child td{border-bottom:none}
+  .tbl-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:18px}
+  .tbl-card .hd{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .tbl-card .hd h4{font-size:14.5px}
+  .pos{color:var(--green);font-weight:700}
+  .neg{color:var(--red);font-weight:700}
+
+  .lead{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;transition:.2s}
+  .lead:hover{border-color:#3a4155}
+  .lead .l-info{flex:1;min-width:250px}
+  .lead .route{font-size:14.5px;font-weight:700;margin:4px 0}
+  .lead .desc{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .lead .l-side{text-align:right;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:8px}
+  .lead .dist{font-size:12px;color:var(--muted)}
+  .lead.offered{border-color:rgba(34,197,94,.4)}
+
+  .pack{background:var(--panel);border:1.5px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;position:relative;transition:.2s}
+  .pack:hover{transform:translateY(-3px)}
+  .pack.hot{border-color:var(--accent)}
+  .pack .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:#111;font-size:10.5px;font-weight:800;padding:3px 12px;border-radius:20px}
+  .pack h4{font-size:15px}
+  .pack .pr{font-size:26px;font-weight:800;margin:8px 0;color:var(--accent)}
+  .pack ul{list-style:none;margin:10px 0 16px}
+  .pack li{font-size:12.5px;color:var(--muted);padding:3px 0}
+  .pack-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:8px}
+  .bar-chart{display:flex;align-items:flex-end;gap:10px;height:140px;padding:10px 4px 0}
+  .bar-chart .b{flex:1;background:linear-gradient(to top,var(--accent),rgba(245,158,11,.35));border-radius:6px 6px 0 0;position:relative;min-height:6px}
+  .bar-chart .b span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+  .bar-chart .b em{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--text);font-style:normal}
+
+  /* modal & toast */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:24px;width:min(430px,92vw);animation:fadeIn .2s}
+  .modal h3{margin-bottom:6px}
+  .modal .muted{margin-bottom:10px}
+  #toasts{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:10px}
+  .toast{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;padding:13px 18px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:slideIn .3s;max-width:340px}
+  .toast.ok{border-left-color:var(--green)}
+  .toast.err{border-left-color:var(--red)}
+  @keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+
+  @media(max-width:900px){.panel-layout{flex-direction:column}.sidebar{width:100%;position:static}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="ic">🚛</span><span>Yol<b>Dostu</b></span><span class="demo-badge">DEMO</span></div>
+  <div class="role-switch">
+    <button class="active" onclick="switchRole('customer',this)">📱 Müşteri</button>
+    <button onclick="switchRole('firm',this)">🏢 Firma Paneli</button>
+    <button onclick="switchRole('admin',this)">🛡️ Admin</button>
+  </div>
+</div>
+
+<!-- ================= MÜŞTERİ ================= -->
+<div class="view active" id="view-customer">
+  <div class="customer-layout">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span id="clock">14:32</span><span>📶 5G &nbsp;🔋 %87</span></div>
+      <div class="app-body" id="appBody">
+
+        <!-- GİRİŞ / OTP -->
+        <div class="app-screen active" id="scr-login">
+          <div style="text-align:center;margin-top:60px">
+            <div style="font-size:56px">🚛</div>
+            <h2 style="margin:10px 0 4px">Yol<span style="color:var(--accent)">Dostu</span></h2>
+            <p class="muted">Aracın mı arızalandı? 2 dakikada çekici bul.</p>
+          </div>
+          <div class="card" style="margin-top:36px">
+            <label class="f">Telefon Numarası</label>
+            <input class="f" id="phoneInput" type="tel" value="0532 555 44 33">
+            <button class="btn full" onclick="sendOtp()">SMS Kodu Gönder</button>
+          </div>
+          <p class="muted" style="text-align:center;margin-top:10px">Şifresiz giriş — telefonuna tek kullanımlık kod gelir (OTP)</p>
+        </div>
+
+        <div class="app-screen" id="scr-otp">
+          <h3 style="margin-top:30px;text-align:center">Doğrulama Kodu</h3>
+          <p class="muted" style="text-align:center;margin-top:6px">0532 555 44 33 numarasına gönderildi<br>(Demo kodu: <b style="color:var(--accent)">4 8 2 7</b>)</p>
+          <div class="otp-boxes">
+            <input maxlength="1" oninput="otpNext(this,0)"><input maxlength="1" oninput="otpNext(this,1)">
+            <input maxlength="1" oninput="otpNext(this,2)"><input maxlength="1" oninput="otpNext(this,3)">
+          </div>
+          <button class="btn full" onclick="verifyOtp()">Doğrula ve Giriş Yap</button>
+          <p class="muted" style="text-align:center;margin-top:12px;cursor:pointer" onclick="toast('Kod tekrar gönderildi (demo)','ok')">Kodu tekrar gönder</p>
+        </div>
+
+        <!-- ANA SAYFA -->
+        <div class="app-screen" id="scr-home">
+          <div class="greeting">Merhaba, Yunus 👋<small>Konum: Kadıköy, İstanbul</small></div>
+          <button class="sos-btn" onclick="startRequest()">🆘 YOL YARDIMI ÇAĞIR<small>Talep oluştur, teklifleri dakikalar içinde al</small></button>
+          <h4 style="margin:6px 4px 8px;font-size:14px">Hizmet Kategorileri</h4>
+          <div class="cat-grid" id="homeCats"></div>
+          <div class="card">
+            <h4>📋 Son Talebim</h4>
+            <div class="muted" id="lastReqSummary">Henüz talep oluşturmadın.</div>
+          </div>
+          <div class="card">
+            <h4>⭐ Bölgendeki Popüler Firmalar</h4>
+            <div style="font-size:13px;line-height:2">
+              <div>🥇 Kadıköy Oto Kurtarma <span class="stars">★ 4.9</span> <span class="muted">(214 iş)</span></div>
+              <div>🥈 Anadolu Çekici 7/24 <span class="stars">★ 4.8</span> <span class="muted">(187 iş)</span></div>
+              <div>🥉 Marmara Yol Yardım <span class="stars">★ 4.7</span> <span class="muted">(156 iş)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TALEP OLUŞTUR -->
+        <div class="app-screen" id="scr-request">
+          <h3 style="margin:6px 0 2px">Talep Oluştur</h3>
+          <p class="muted">Adım <b id="reqStepNo" style="color:var(--accent)">1</b>/3</p>
+
+          <div id="req-step1">
+            <label class="f">Hizmet kategorisi</label>
+            <div class="cat-grid" id="reqCats"></div>
+            <label class="f">Aracın durumu</label>
+            <select class="f" id="vehCond">
+              <option>Çalışmıyor — vites boşa alınabiliyor</option>
+              <option>Çalışmıyor — teker kilitli / vites P'de</option>
+              <option>Çalışıyor ama hareket edemiyor (lastik/kaza)</option>
+              <option>Kazalı — hasarlı</option>
+            </select>
+            <label class="f">Arıza / durum açıklaması</label>
+            <textarea class="f" id="faultDesc" rows="2" placeholder="Örn: Motor stop etti, marş basmıyor...">Motor stop etti, marş basmıyor. Araç D-100 kenarında güvenli bölgede.</textarea>
+            <label class="f">Araç fotoğrafları (opsiyonel ama teklif kalitesini artırır)</label>
+            <div class="photo-row">
+              <div class="photo-slot" onclick="fillPhoto(this)">＋</div>
+              <div class="photo-slot" onclick="fillPhoto(this)">＋</div>
+              <div class="photo-slot" onclick="fillPhoto(this)">＋</div>
+            </div>
+            <button class="btn full" onclick="reqStep(2)">Devam → Konum Seç</button>
+          </div>
+
+          <div id="req-step2" style="display:none">
+            <label class="f">Başlangıç (aracın konumu)</label>
+            <input class="f" value="📍 D-100 Karayolu, Göztepe Mevkii, Kadıköy" readonly>
+            <label class="f">Varış (aracın gideceği yer)</label>
+            <input class="f" id="destInput" value="🏁 Oto Sanayi Sitesi, Maltepe">
+            <div class="map" id="reqMap"></div>
+            <div style="display:flex;gap:10px;margin-top:14px">
+              <button class="btn ghost" style="flex:1" onclick="reqStep(1)">← Geri</button>
+              <button class="btn" style="flex:2" onclick="reqStep(3)">Devam → Özet</button>
+            </div>
+          </div>
+
+          <div id="req-step3" style="display:none">
+            <div class="card">
+              <h4>📋 Talep Özeti</h4>
+              <div style="font-size:13px;line-height:2" id="reqSummary"></div>
+            </div>
+            <div class="card" style="border-color:rgba(59,130,246,.35)">
+              <div class="muted">ℹ️ Talebin bölgendeki uygun firmalara iletilecek. Teklif vermek firmalar için <b style="color:var(--text)">ücretsizdir</b> — sana maliyeti yok. Ortalama ilk teklif süresi: <b style="color:var(--accent)">4 dakika</b>.</div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn ghost" style="flex:1" onclick="reqStep(2)">← Geri</button>
+              <button class="btn green" style="flex:2" onclick="publishRequest()">🚀 Talebi Yayınla</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEKLİFLER -->
+        <div class="app-screen" id="scr-offers">
+          <h3 style="margin:6px 0 2px">Gelen Teklifler</h3>
+          <p class="muted" id="offerStatus">Talebin yayında, firmalar görüntülüyor…</p>
+          <div id="offerList" style="margin-top:14px"></div>
+        </div>
+
+        <!-- İLETİŞİM + CANLI TAKİP -->
+        <div class="app-screen" id="scr-track">
+          <h3 style="margin:6px 0 2px">Canlı Takip</h3>
+          <p class="muted" id="trackFirmName"></p>
+          <div class="contact-box">
+            <div class="muted">İletişim açıldı ✓ Firmayı arayabilirsin</div>
+            <div class="tel" id="trackTel">0216 555 12 34</div>
+            <button class="btn green sm" onclick="toast('Arama başlatıldı (demo) 📞','ok')">📞 Ara</button>
+            <button class="btn ghost sm" onclick="toast('WhatsApp açıldı (demo) 💬','ok')">💬 WhatsApp</button>
+          </div>
+          <div class="map" id="trackMap"></div>
+          <div class="steps" id="trackSteps"></div>
+          <button class="btn full" id="finishBtn" style="display:none" onclick="showScreen('scr-rate')">İş Tamamlandı → Değerlendir</button>
+        </div>
+
+        <!-- PUAN / YORUM -->
+        <div class="app-screen" id="scr-rate">
+          <div style="text-align:center;margin-top:30px">
+            <div style="font-size:52px">🎉</div>
+            <h3 style="margin:8px 0 4px">Aracın Teslim Edildi!</h3>
+            <p class="muted" id="rateFirmName">Kadıköy Oto Kurtarma hizmetini değerlendir</p>
+          </div>
+          <div class="rate-stars" id="rateStars">
+            <span onclick="setStars(1)">★</span><span onclick="setStars(2)">★</span><span onclick="setStars(3)">★</span><span onclick="setStars(4)">★</span><span onclick="setStars(5)">★</span>
+          </div>
+          <textarea class="f" id="rateComment" rows="3" placeholder="Yorumun (opsiyonel)...">Çok hızlı geldiler, iletişim harikaydı. Teşekkürler!</textarea>
+          <button class="btn full" onclick="submitRating()">Değerlendirmeyi Gönder</button>
+        </div>
+
+        <!-- TALEPLERİM -->
+        <div class="app-screen" id="scr-myreqs">
+          <h3 style="margin:6px 0 12px">Taleplerim</h3>
+          <div id="myReqList"></div>
+        </div>
+
+        <!-- PROFİL -->
+        <div class="app-screen" id="scr-profile">
+          <h3 style="margin:6px 0 12px">Profilim</h3>
+          <div class="card" style="text-align:center">
+            <div style="font-size:44px">👤</div>
+            <b>Yunus Özdemir</b>
+            <div class="muted">0532 555 44 33 · Üyelik: Mart 2026</div>
+          </div>
+          <div class="card"><h4>🚗 Kayıtlı Araçlarım</h4>
+            <div style="font-size:13px;line-height:2">
+              <div>34 ABC 123 — Renault Clio 1.3 TCe (2021)</div>
+              <div>34 XYZ 789 — Ford Transit (2018)</div>
+            </div>
+            <button class="btn ghost sm" style="margin-top:8px" onclick="toast('Araç ekleme ekranı (demo)','ok')">＋ Araç Ekle</button>
+          </div>
+          <div class="card"><h4>⚙️ Ayarlar</h4>
+            <div style="font-size:13px;line-height:2.2;color:var(--muted)">
+              <div style="display:flex;justify-content:space-between">Push bildirimleri <b style="color:var(--green)">Açık</b></div>
+              <div style="display:flex;justify-content:space-between">SMS bildirimleri <b style="color:var(--green)">Açık</b></div>
+              <div style="display:flex;justify-content:space-between">KVKK aydınlatma metni <span style="cursor:pointer;color:var(--blue)" onclick="toast('KVKK metni açıldı (demo)','ok')">Görüntüle</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="app-nav" id="appNav" style="display:none">
+        <button class="active" data-s="scr-home" onclick="navTo('scr-home',this)"><span class="i">🏠</span>Ana Sayfa</button>
+        <button data-s="scr-myreqs" onclick="navTo('scr-myreqs',this)"><span class="i">📋</span>Taleplerim</button>
+        <button data-s="scr-profile" onclick="navTo('scr-profile',this)"><span class="i">👤</span>Profil</button>
+      </div>
+    </div></div>
+
+    <div class="side-info">
+      <h3>📱 Müşteri Uygulaması — Demo Akışı</h3>
+      <p>PDF'deki <b style="color:var(--text)">Kısım 4.1 Müşteri Akışı</b> birebir uygulanmıştır:</p>
+      <ul>
+        <li><b>1.</b> Telefonla giriş → SMS kodu (OTP, şifresiz akış)</li>
+        <li><b>2.</b> Talep oluştur: kategori + araç durumu + arıza + fotoğraf + haritadan başlangıç/varış</li>
+        <li><b>3.</b> Teklifleri bekle (push/SMS simülasyonu — teklifler birkaç saniye içinde gelir)</li>
+        <li><b>4.</b> Teklifi seç → iletişim açılır (firmadan 1 kredi düşer)</li>
+        <li><b>5.</b> Canlı takip — çekici haritada hareket eder</li>
+        <li><b>6.</b> İş bitince puan/yorum</li>
+      </ul>
+      <p style="margin-top:12px">💡 <b style="color:var(--accent)">Demoyu dene:</b> Giriş yap (kod: 4827), SOS butonuna bas, adımları takip et. Teklif seçtiğinde Firma Paneli'ndeki kredi bakiyesinin düştüğünü görebilirsin.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FİRMA PANELİ ================= -->
+<div class="view" id="view-firm">
+  <div class="panel-layout">
+    <div class="sidebar">
+      <div class="who">
+        <div class="avatar">🚛</div>
+        <div><b>Kadıköy Oto Kurtarma</b><small>Firma Yöneticisi · Onaylı ✓</small></div>
+      </div>
+      <button class="nav active" onclick="firmNav('f-dash',this)">📊 Panel</button>
+      <button class="nav" onclick="firmNav('f-garaj',this)">🧲 Garaj (Talep Havuzu) <span class="badge red" id="garajCount" style="margin-left:auto">3</span></button>
+      <button class="nav" onclick="firmNav('f-jobs',this)">🔧 İşlerim</button>
+      <button class="nav" onclick="firmNav('f-wallet',this)">💳 Cüzdan & Kredi</button>
+      <button class="nav" onclick="firmNav('f-doping',this)">🚀 Doping & Prime</button>
+      <button class="nav" onclick="firmNav('f-return',this)">🔄 Dönüş Eşleşme</button>
+      <button class="nav" onclick="firmNav('f-profile',this)">🏢 Firma Profili</button>
+      <div class="cred"><div class="n" id="creditBalance">12</div><small>kredi bakiyesi</small><br><button class="btn sm" style="margin-top:8px" onclick="firmNav('f-wallet',document.querySelectorAll('.sidebar .nav')[3])">Kredi Al</button></div>
+    </div>
+
+    <div class="panel-main">
+      <!-- DASHBOARD -->
+      <div class="panel-screen active" id="f-dash">
+        <h2>Panel</h2><p class="sub">Hoş geldin! İşte bugünkü durumun. (Sahte veri)</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Bu Ay Alınan İş</div><div class="n">23</div><div class="d up">▲ %18 geçen aya göre</div></div>
+          <div class="stat"><div class="l">Ortalama Puan</div><div class="n">4.9 ★</div><div class="d up">214 değerlendirme</div></div>
+          <div class="stat"><div class="l">Yanıt Süresi</div><div class="n">3 dk</div><div class="d up">Bölge ort: 7 dk</div></div>
+          <div class="stat"><div class="l">Kredi Bakiyesi</div><div class="n" id="creditBalance2">12</div><div class="d down">Son 7 günde 5 harcandı</div></div>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>📈 Haftalık İş Hacmi</h4><span class="muted">Son 7 gün</span></div>
+          <div style="padding:16px 16px 34px">
+            <div class="bar-chart">
+              <div class="b" style="height:45%"><em>3</em><span>Pzt</span></div>
+              <div class="b" style="height:70%"><em>5</em><span>Sal</span></div>
+              <div class="b" style="height:30%"><em>2</em><span>Çar</span></div>
+              <div class="b" style="height:85%"><em>6</em><span>Per</span></div>
+              <div class="b" style="height:100%"><em>7</em><span>Cum</span></div>
+              <div class="b" style="height:60%"><em>4</em><span>Cmt</span></div>
+              <div class="b" style="height:45%"><em>3</em><span>Paz</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>🏆 Bölge Lider Tablosu — Kadıköy / Çekici</h4><span class="badge amber">Sıran: #1</span></div>
+          <table>
+            <tr><th>#</th><th>Firma</th><th>Puan</th><th>İş (30 gün)</th><th>Yanıt</th></tr>
+            <tr style="background:rgba(245,158,11,.07)"><td>🥇</td><td><b>Kadıköy Oto Kurtarma (Sen)</b></td><td class="stars">★ 4.9</td><td>23</td><td>3 dk</td></tr>
+            <tr><td>🥈</td><td>Anadolu Çekici 7/24</td><td class="stars">★ 4.8</td><td>19</td><td>5 dk</td></tr>
+            <tr><td>🥉</td><td>Marmara Yol Yardım</td><td class="stars">★ 4.7</td><td>17</td><td>6 dk</td></tr>
+            <tr><td>4</td><td>Boğaz Kurtarma</td><td class="stars">★ 4.5</td><td>12</td><td>9 dk</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- GARAJ -->
+      <div class="panel-screen" id="f-garaj">
+        <h2>🧲 Garaj — Talep Havuzu</h2>
+        <p class="sub">Bölgendeki açık talepler. Teklif vermek <b style="color:var(--green)">ücretsiz</b>; müşteri seni seçerse iletişim için <b style="color:var(--accent)">1 kredi</b> düşer.</p>
+        <div id="leadList"></div>
+      </div>
+
+      <!-- İŞLERİM -->
+      <div class="panel-screen" id="f-jobs">
+        <h2>🔧 İşlerim</h2><p class="sub">Eşleşen ve tamamlanan işlerin.</p>
+        <div class="tbl-card"><table id="jobsTable">
+          <tr><th>Tarih</th><th>Güzergah</th><th>Müşteri</th><th>Tutar</th><th>Durum</th></tr>
+          <tr><td>03.07</td><td>Fikirtepe → Bostancı Oto San.</td><td>Mehmet K. · 0533 *** 21</td><td>₺1.400</td><td><span class="badge green">Tamamlandı ★5</span></td></tr>
+          <tr><td>02.07</td><td>E-5 Kartal → Pendik Sanayi</td><td>Ayşe D. · 0542 *** 87</td><td>₺1.750</td><td><span class="badge green">Tamamlandı ★5</span></td></tr>
+          <tr><td>01.07</td><td>Moda → Ataşehir TOFAŞ Servis</td><td>Ali V. · 0505 *** 44</td><td>₺1.200</td><td><span class="badge green">Tamamlandı ★4</span></td></tr>
+          <tr><td>30.06</td><td>Göztepe → Ümraniye</td><td>Zeynep A. · 0555 *** 09</td><td>₺1.500</td><td><span class="badge amber">İptal (müşteri)</span></td></tr>
+        </table></div>
+      </div>
+
+      <!-- CÜZDAN -->
+      <div class="panel-screen" id="f-wallet">
+        <h2>💳 Cüzdan & Kredi</h2>
+        <p class="sub">Kredi hareketleri banka ekstresi gibidir: <b style="color:var(--text)">asla silinmez, sadece eklenir</b> (append-only ledger).</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Mevcut Bakiye</div><div class="n" style="color:var(--accent)" id="creditBalance3">12 kredi</div><div class="d muted">1 kredi = 1 müşteri iletişimi</div></div>
+          <div class="stat"><div class="l">Bu Ay Harcanan</div><div class="n" id="spentThisMonth">11</div><div class="d muted">≈ ₺3.300 değer</div></div>
+          <div class="stat"><div class="l">Kredi Başına Kazanç</div><div class="n up">₺1.380</div><div class="d muted">ort. iş tutarı / kredi</div></div>
+        </div>
+        <h4 style="margin:4px 0 12px">Kredi Paketi Satın Al</h4>
+        <div class="pack-grid">
+          <div class="pack"><h4>Tekil Kredi</h4><div class="pr">₺300</div><ul><li>1 iletişim kredisi</li><li>Süresiz geçerli</li><li>Kart / Havale-EFT</li></ul><button class="btn ghost" onclick="buyPack('Tekil Kredi',1,0,300)">Satın Al</button></div>
+          <div class="pack hot"><span class="tag">EN POPÜLER</span><h4>Prime 3 Ay</h4><div class="pr">₺7.500</div><ul><li>25 kredi (₺300 yerine ₺300→₺250/adet)</li><li>+ 5 Doping hakkı</li><li>Öncelikli destek</li></ul><button class="btn" onclick="buyPack('Prime 3 Ay',25,5,7500)">Satın Al</button></div>
+          <div class="pack"><h4>Prime 12 Ay</h4><div class="pr">₺15.000</div><ul><li>55 kredi</li><li>+ 15 Doping hakkı</li><li>Havale/EFT'de +%5 bonus kredi</li></ul><button class="btn ghost" onclick="buyPack('Prime 12 Ay',55,15,15000)">Satın Al</button></div>
+        </div>
+        <div class="tbl-card" style="margin-top:20px">
+          <div class="hd"><h4>📒 Kredi Hareketleri (Ledger)</h4><span class="muted">Değiştirilemez kayıt</span></div>
+          <table id="ledgerTable">
+            <tr><th>Tarih</th><th>İşlem</th><th>Referans</th><th>Δ Kredi</th><th>Bakiye</th></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- DOPING -->
+      <div class="panel-screen" id="f-doping">
+        <h2>🚀 Doping & Prime</h2>
+        <p class="sub">Doping seni bölgende <b style="color:var(--text)">üst sıraya</b> taşır. Dönem içinde hiç çağrı almazsan ücret iade edilir.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Doping Hakkın</div><div class="n" id="dopingCount">2</div><div class="d muted">Prime paketten kalan</div></div>
+          <div class="stat"><div class="l">Aktif Doping</div><div class="n" id="dopingActive">Yok</div><div class="d muted" id="dopingRemain">—</div></div>
+          <div class="stat"><div class="l">Doping Dönem Ücreti</div><div class="n">₺900</div><div class="d muted">Kadıköy / Çekici · 1 hafta</div></div>
+        </div>
+        <div class="card" style="background:var(--panel)">
+          <h4>Kadıköy / Çekici kategorisinde üst sıraya çık</h4>
+          <p class="muted" style="margin:8px 0 14px">Doping aktifken: arama sonuçlarında 1. sıra, talep bildirimlerinde öncelik, profilde "⚡ Öne Çıkan" rozeti. Geçen dönem doping alan firmalar ortalama <b style="color:var(--green)">%42 daha fazla çağrı</b> aldı.</p>
+          <button class="btn" id="dopingBtn" onclick="activateDoping()">⚡ Doping'i Aktifleştir (1 hak kullan)</button>
+        </div>
+        <div class="tbl-card" style="margin-top:16px">
+          <div class="hd"><h4>Geçmiş Doping Dönemleri</h4></div>
+          <table>
+            <tr><th>Dönem</th><th>Kategori/Bölge</th><th>Alınan Çağrı</th><th>Sonuç</th></tr>
+            <tr><td>16–23 Haz</td><td>Çekici / Kadıköy</td><td>14</td><td><span class="badge green">Başarılı</span></td></tr>
+            <tr><td>02–09 Haz</td><td>Çekici / Maltepe</td><td>0</td><td><span class="badge blue">Ücret iade edildi</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- DÖNÜŞ -->
+      <div class="panel-screen" id="f-return">
+        <h2>🔄 Dönüş Eşleşme</h2>
+        <p class="sub">Boş dönüş rotanı gir; dönüş yolunda güzergahına uyan talepler otomatik önüne düşsün. <b style="color:var(--green)">Boş km = para kaybı.</b></p>
+        <div class="card" style="background:var(--panel)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><label class="f">Nereden dönüyorsun?</label><input class="f" id="retFrom" value="Gebze, Kocaeli"></div>
+            <div><label class="f">Nereye?</label><input class="f" id="retTo" value="Kadıköy, İstanbul"></div>
+            <div><label class="f">Tarih</label><input class="f" value="Bugün, 04.07.2026" readonly></div>
+            <div><label class="f">Saat aralığı</label><select class="f"><option>16:00 – 20:00</option><option>18:00 – 22:00</option></select></div>
+          </div>
+          <button class="btn" style="margin-top:14px" onclick="findReturns()">🔍 Dönüş Rotamda Talep Ara</button>
+        </div>
+        <div id="returnResults"></div>
+      </div>
+
+      <!-- PROFİL -->
+      <div class="panel-screen" id="f-profile">
+        <h2>🏢 Firma Profili</h2><p class="sub">Profilin müşterilere web sitesinde de gösterilir (SEO sayfası).</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Firma Adı</div><div class="n" style="font-size:16px">Kadıköy Oto Kurtarma</div><div class="d muted">yoldostu.com/firma/kadikoy-oto-kurtarma</div></div>
+          <div class="stat"><div class="l">Çalışma Modu</div><div class="n" style="font-size:16px">Şehir içi + Şehirler arası</div><div class="d muted">Çalışma bölgesi: Kadıköy, Maltepe, Ataşehir</div></div>
+        </div>
+        <div class="tbl-card"><div class="hd"><h4>📄 Belgeler</h4><span class="muted">Admin onayından geçer</span></div>
+          <table>
+            <tr><th>Belge</th><th>Yüklenme</th><th>Durum</th><th></th></tr>
+            <tr><td>Vergi Levhası</td><td>12.03.2026</td><td><span class="badge green">Onaylı</span></td><td></td></tr>
+            <tr><td>Kasko Poliçesi</td><td>12.03.2026</td><td><span class="badge green">Onaylı</span></td><td></td></tr>
+            <tr><td>Taşıma Sigortası</td><td>01.07.2026</td><td><span class="badge amber">İncelemede</span></td><td></td></tr>
+            <tr><td>K1 Yetki Belgesi</td><td>—</td><td><span class="badge red">Eksik</span></td><td><button class="btn ghost sm" onclick="toast('Belge yükleme penceresi (demo) 📄','ok')">Yükle</button></td></tr>
+          </table>
+        </div>
+        <div class="tbl-card"><div class="hd"><h4>🚛 Araç Filosu</h4></div>
+          <table>
+            <tr><th>Plaka</th><th>Tip</th><th>Sürücü</th><th>Durum</th></tr>
+            <tr><td>34 KOK 01</td><td>Kayar Kasa Çekici</td><td>Hasan T.</td><td><span class="badge green">Müsait</span></td></tr>
+            <tr><td>34 KOK 02</td><td>Kayar Kasa Çekici</td><td>Murat E.</td><td><span class="badge amber">İşte</span></td></tr>
+            <tr><td>34 KOK 03</td><td>Ağır Vasıta Kurtarıcı</td><td>—</td><td><span class="badge red">Bakımda</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADMIN ================= -->
+<div class="view" id="view-admin">
+  <div class="panel-layout">
+    <div class="sidebar">
+      <div class="who">
+        <div class="avatar" style="background:linear-gradient(135deg,#3b82f6,#a78bfa)">🛡️</div>
+        <div><b>Platform Admin</b><small>yoldostu.com yönetimi</small></div>
+      </div>
+      <button class="nav active" onclick="adminNav('a-dash',this)">📊 Genel Bakış</button>
+      <button class="nav" onclick="adminNav('a-firms',this)">🏢 Firmalar <span class="badge red" style="margin-left:auto" id="pendingFirms">2</span></button>
+      <button class="nav" onclick="adminNav('a-reqs',this)">📋 Talepler</button>
+      <button class="nav" onclick="adminNav('a-finance',this)">💰 Gelir & Krediler</button>
+    </div>
+    <div class="panel-main">
+      <div class="panel-screen active" id="a-dash">
+        <h2>Genel Bakış</h2><p class="sub">Platform geneli metrikler (sahte veri).</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Kayıtlı Firma</div><div class="n">47</div><div class="d up">▲ 5 bu ay</div></div>
+          <div class="stat"><div class="l">Aktif Talep</div><div class="n">12</div><div class="d muted">şu an havuzda</div></div>
+          <div class="stat"><div class="l">Bu Ay Eşleşme</div><div class="n">312</div><div class="d up">▲ %24</div></div>
+          <div class="stat"><div class="l">Aylık Gelir (MRR)</div><div class="n">₺94.500</div><div class="d up">▲ %31 · kredi+prime+doping</div></div>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>📈 Aylık Eşleşme Sayısı</h4><span class="muted">Son 6 ay</span></div>
+          <div style="padding:16px 16px 34px"><div class="bar-chart">
+            <div class="b" style="height:22%"><em>68</em><span>Şub</span></div>
+            <div class="b" style="height:35%"><em>110</em><span>Mar</span></div>
+            <div class="b" style="height:48%"><em>150</em><span>Nis</span></div>
+            <div class="b" style="height:64%"><em>201</em><span>May</span></div>
+            <div class="b" style="height:80%"><em>251</em><span>Haz</span></div>
+            <div class="b" style="height:100%"><em>312</em><span>Tem</span></div>
+          </div></div>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>⚠️ Sistem Durumu</h4></div>
+          <table>
+            <tr><td>API / Backend (NestJS)</td><td><span class="badge green">● Çalışıyor</span></td><td class="muted">99.98% uptime</td></tr>
+            <tr><td>Veritabanı (PostgreSQL + PostGIS)</td><td><span class="badge green">● Çalışıyor</span></td><td class="muted">RLS aktif · günlük yedek ✓</td></tr>
+            <tr><td>Canlı Takip (Socket.IO + Redis)</td><td><span class="badge green">● Çalışıyor</span></td><td class="muted">184 aktif bağlantı</td></tr>
+            <tr><td>SMS Sağlayıcı (Netgsm)</td><td><span class="badge amber">● Yavaş</span></td><td class="muted">ort. 4.2 sn teslim</td></tr>
+            <tr><td>Ödeme (iyzico)</td><td><span class="badge green">● Çalışıyor</span></td><td class="muted">webhook gecikmesi yok</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-screen" id="a-firms">
+        <h2>🏢 Firma Yönetimi</h2><p class="sub">Belge onayı bekleyen firmalar ve tüm kayıtlı firmalar.</p>
+        <div class="tbl-card">
+          <div class="hd"><h4>⏳ Onay Bekleyenler</h4></div>
+          <table id="pendingTable">
+            <tr><th>Firma</th><th>Şehir</th><th>Başvuru</th><th>Belgeler</th><th>İşlem</th></tr>
+            <tr id="pf1"><td><b>Pendik Hızlı Çekici</b></td><td>İstanbul</td><td>02.07.2026</td><td>Vergi ✓ Kasko ✓ Sigorta ✓</td>
+              <td><button class="btn green sm" onclick="approveFirm('pf1','Pendik Hızlı Çekici')">Onayla</button> <button class="btn ghost sm" onclick="rejectFirm('pf1','Pendik Hızlı Çekici')">Reddet</button></td></tr>
+            <tr id="pf2"><td><b>Ankara Yol 7/24</b></td><td>Ankara</td><td>03.07.2026</td><td>Vergi ✓ Kasko ✗ <span class="badge red">eksik</span></td>
+              <td><button class="btn green sm" disabled>Onayla</button> <button class="btn ghost sm" onclick="toast('Firmaya eksik belge bildirimi gönderildi 📩','ok')">Belge İste</button></td></tr>
+          </table>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>Tüm Firmalar</h4><input class="f" style="width:220px;padding:8px 12px" placeholder="🔍 Firma ara..." oninput="toast('Arama (demo): '+this.value,'ok')" onchange="this.value=''"></div>
+          <table>
+            <tr><th>Firma</th><th>Şehir</th><th>Puan</th><th>Kredi</th><th>Durum</th></tr>
+            <tr><td>Kadıköy Oto Kurtarma</td><td>İstanbul</td><td class="stars">★ 4.9</td><td id="adminCredit">12</td><td><span class="badge green">Aktif</span></td></tr>
+            <tr><td>Anadolu Çekici 7/24</td><td>İstanbul</td><td class="stars">★ 4.8</td><td>27</td><td><span class="badge green">Aktif · Prime</span></td></tr>
+            <tr><td>Marmara Yol Yardım</td><td>İstanbul</td><td class="stars">★ 4.7</td><td>8</td><td><span class="badge green">Aktif</span></td></tr>
+            <tr><td>Ege Kurtarma İzmir</td><td>İzmir</td><td class="stars">★ 4.6</td><td>3</td><td><span class="badge amber">Kredi azaldı</span></td></tr>
+            <tr><td>Hatalı Firma Ltd.</td><td>Bursa</td><td class="stars">★ 2.1</td><td>0</td><td><span class="badge red">Askıda</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-screen" id="a-reqs">
+        <h2>📋 Talep Yönetimi</h2><p class="sub">Platformdaki tüm talepler (canlı akış).</p>
+        <div class="tbl-card"><table id="adminReqTable">
+          <tr><th>ID</th><th>Kategori</th><th>Güzergah</th><th>Müşteri</th><th>Teklif</th><th>Durum</th></tr>
+          <tr><td>#1042</td><td>🚛 Çekici</td><td>Kadıköy → Maltepe</td><td>Yunus Ö.</td><td id="adminOfferCount">—</td><td id="adminReqStatus"><span class="badge blue">Bekliyor</span></td></tr>
+          <tr><td>#1041</td><td>🔋 Akü</td><td>Beşiktaş (yerinde)</td><td>Elif S.</td><td>4</td><td><span class="badge green">Eşleşti</span></td></tr>
+          <tr><td>#1040</td><td>🚛 Çekici</td><td>E-5 Avcılar → Beylikdüzü</td><td>Murat K.</td><td>6</td><td><span class="badge green">Eşleşti</span></td></tr>
+          <tr><td>#1039</td><td>🛞 Lastik</td><td>TEM Sancaktepe (yerinde)</td><td>Deniz A.</td><td>2</td><td><span class="badge amber">Süresi doldu</span></td></tr>
+          <tr><td>#1038</td><td>🏗️ Vinç</td><td>Şişli şantiye</td><td>Yapı A.Ş.</td><td>3</td><td><span class="badge green">Tamamlandı</span></td></tr>
+        </table></div>
+      </div>
+
+      <div class="panel-screen" id="a-finance">
+        <h2>💰 Gelir & Krediler</h2><p class="sub">Gelir kalemleri: kredi satışı (ana gelir) + Prime + Doping. Komisyon yok.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="l">Kredi Satışı (Tem)</div><div class="n">₺61.200</div><div class="d muted">204 kredi</div></div>
+          <div class="stat"><div class="l">Prime Paketler</div><div class="n">₺30.000</div><div class="d muted">4 paket</div></div>
+          <div class="stat"><div class="l">Doping</div><div class="n">₺3.300</div><div class="d muted">4 dönem · 1 iade</div></div>
+          <div class="stat"><div class="l">Marj</div><div class="n up">%95+</div><div class="d muted">kredi maliyeti ~₺2-11</div></div>
+        </div>
+        <div class="tbl-card">
+          <div class="hd"><h4>Son Ödemeler</h4><span class="muted">iyzico + havale/EFT</span></div>
+          <table id="adminPayTable">
+            <tr><th>Tarih</th><th>Firma</th><th>Ürün</th><th>Yöntem</th><th>Tutar</th><th>Durum</th></tr>
+            <tr><td>03.07</td><td>Anadolu Çekici 7/24</td><td>Prime 3 Ay</td><td>Havale/EFT</td><td>₺7.500</td><td><span class="badge green">Onaylandı</span></td></tr>
+            <tr><td>02.07</td><td>Ege Kurtarma İzmir</td><td>Tekil Kredi ×5</td><td>iyzico (kart)</td><td>₺1.500</td><td><span class="badge green">Onaylandı</span></td></tr>
+            <tr><td>01.07</td><td>Marmara Yol Yardım</td><td>Doping (1 hafta)</td><td>iyzico (kart)</td><td>₺900</td><td><span class="badge green">Onaylandı</span></td></tr>
+            <tr><td>30.06</td><td>Boğaz Kurtarma</td><td>Prime 12 Ay</td><td>Havale/EFT</td><td>₺15.000</td><td><span class="badge amber">Dekont bekleniyor</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEKLİF MODAL -->
+<div class="modal-bg" id="offerModal">
+  <div class="modal">
+    <h3>Teklif Ver</h3>
+    <p class="muted" id="offerModalDesc"></p>
+    <label class="f">Teklif Tutarı (₺)</label>
+    <input class="f" type="number" id="offerPrice" value="1400">
+    <label class="f">Tahmini varış süresi</label>
+    <select class="f" id="offerEta"><option>15 dakika</option><option>25 dakika</option><option>40 dakika</option><option>1 saat+</option></select>
+    <label class="f">Mesaj (opsiyonel)</label>
+    <input class="f" id="offerMsg" value="Kayar kasa çekicimiz bölgede, hemen yola çıkabiliriz.">
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn ghost" style="flex:1" onclick="closeModal()">Vazgeç</button>
+      <button class="btn green" style="flex:2" onclick="submitOffer()">✓ Teklifi Gönder (Ücretsiz)</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ================== STATE (sahte veri) ================== */
+const state = {
+  credits: 12,
+  spentMonth: 11,
+  dopingRights: 2,
+  dopingActive: false,
+  selectedCat: 'Çekici',
+  stars: 5,
+  requestActive: false,
+  offersIn: false,
+  ledger: [
+    {d:'01.07', op:'Kredi harcama — iletişim açıldı', ref:'Talep #1036', delta:-1},
+    {d:'28.06', op:'Kredi harcama — iletişim açıldı', ref:'Talep #1031', delta:-1},
+    {d:'25.06', op:'Prime 3 Ay paketi', ref:'iyzico #88213', delta:+25},
+    {d:'24.06', op:'Kredi harcama — iletişim açıldı', ref:'Talep #1024', delta:-1},
+    {d:'20.06', op:'İade — müşteri sahte talep', ref:'Talep #1019', delta:+1},
+  ],
+  leads: [
+    {id:1043, cat:'🚛 Çekici', route:'D-100 Göztepe → Maltepe Oto Sanayi', cond:'Çalışmıyor, vites boşta', desc:'Motor stop etti, marş basmıyor. Renault Clio 2021. 2 fotoğraf ekli.', dist:'2.4 km', time:'3 dk önce', mine:false, offered:false},
+    {id:1044, cat:'🔋 Akü', route:'Fenerbahçe (yerinde müdahale)', cond:'Akü bitik', desc:'Farlar açık kalmış, takviye lazım. BMW 3.20i.', dist:'4.1 km', time:'11 dk önce', mine:false, offered:false},
+    {id:1045, cat:'🚛 Çekici', route:'E-5 Kartal → Tuzla Sanayi', cond:'Kazalı, teker kilitli', desc:'Hafif kaza, sağ ön hasarlı. Kayar kasa gerekli. Ford Focus.', dist:'8.7 km', time:'24 dk önce', mine:false, offered:false},
+  ],
+  cats: [
+    {i:'🚛', t:'Çekici'},{i:'🔋', t:'Akü Takviye'},{i:'🛞', t:'Lastik'},{i:'🏗️', t:'Vinç'},
+    {i:'🔑', t:'Anahtarcı'},{i:'🔧', t:'Yerinde Tamir'},{i:'🔍', t:'Ekspertiz'},{i:'📦', t:'Nakliyat'},
+  ],
+  offers: [
+    {firm:'Kadıköy Oto Kurtarma', rating:4.9, jobs:214, price:1400, eta:'15 dk', doping:true, tel:'0216 555 12 34', msg:'Kayar kasa çekicimiz bölgede, hemen yola çıkabiliriz.'},
+    {firm:'Anadolu Çekici 7/24', rating:4.8, jobs:187, price:1550, eta:'20 dk', doping:false, tel:'0216 555 98 76', msg:'20 dakikada oradayız, fiyata KDV dahil.'},
+    {firm:'Marmara Yol Yardım', rating:4.7, jobs:156, price:1300, eta:'35 dk', doping:false, tel:'0216 555 45 67', msg:'En uygun fiyat garantisi.'},
+  ],
+};
+
+/* ================== GENEL ================== */
+function $(id){return document.getElementById(id)}
+function toast(msg, type=''){
+  const t=document.createElement('div'); t.className='toast '+type; t.textContent=msg;
+  $('toasts').appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transition='.4s';setTimeout(()=>t.remove(),400)},3800);
+}
+function switchRole(role, btn){
+  document.querySelectorAll('.role-switch button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('view-'+role).classList.add('active');
+}
+function updateClock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+updateClock(); setInterval(updateClock,30000);
+
+/* ================== MÜŞTERİ ================== */
+function showScreen(id){
+  document.querySelectorAll('.app-screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  $('appBody').scrollTop=0;
+  $('appNav').style.display = (id==='scr-login'||id==='scr-otp') ? 'none':'flex';
+}
+function navTo(id, btn){
+  document.querySelectorAll('.app-nav button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  showScreen(id);
+}
+function sendOtp(){ toast('SMS kodu gönderildi: 4827 (demo) 📩','ok'); showScreen('scr-otp'); }
+function otpNext(inp,i){ if(inp.value && i<3) inp.parentElement.children[i+1].focus(); }
+function verifyOtp(){
+  const code=[...document.querySelectorAll('.otp-boxes input')].map(i=>i.value).join('');
+  if(code==='4827'){ toast('Giriş başarılı! Hoş geldin Yunus 👋','ok'); showScreen('scr-home'); }
+  else toast('Hatalı kod. Demo kodu: 4827','err');
+}
+function renderCats(){
+  const mk=(sel)=>state.cats.map(c=>`<div class="cat ${sel&&c.t===state.selectedCat?'sel':''}" onclick="pickCat('${c.t}',this)"><div class="i">${c.i}</div><div class="t">${c.t}</div></div>`).join('');
+  $('homeCats').innerHTML=state.cats.map(c=>`<div class="cat" onclick="startRequest('${c.t}')"><div class="i">${c.i}</div><div class="t">${c.t}</div></div>`).join('');
+  $('reqCats').innerHTML=mk(true);
+}
+function pickCat(t,el){ state.selectedCat=t; document.querySelectorAll('#reqCats .cat').forEach(c=>c.classList.remove('sel')); el.classList.add('sel'); }
+function startRequest(cat){
+  if(cat) state.selectedCat=cat;
+  renderCats(); reqStep(1); showScreen('scr-request');
+}
+function reqStep(n){
+  $('reqStepNo').textContent=n;
+  ['req-step1','req-step2','req-step3'].forEach((id,i)=>$(id).style.display=(i===n-1)?'block':'none');
+  if(n===2) drawMap('reqMap', false);
+  if(n===3){
+    $('reqSummary').innerHTML=
+      `<div>🏷️ Kategori: <b>${state.selectedCat}</b></div>
+       <div>🚗 Durum: <b>${$('vehCond').value}</b></div>
+       <div>📍 Başlangıç: <b>D-100 Göztepe, Kadıköy</b></div>
+       <div>🏁 Varış: <b>${$('destInput').value.replace('🏁 ','')}</b></div>
+       <div>📷 Fotoğraf: <b>${document.querySelectorAll('.photo-slot.filled').length} adet</b></div>`;
+  }
+}
+function fillPhoto(el){ if(!el.classList.contains('filled')){ el.classList.add('filled'); el.textContent='🚗'; toast('Fotoğraf eklendi (demo) 📷','ok'); } }
+function publishRequest(){
+  state.requestActive=true; state.offersIn=false;
+  toast('Talebin yayınlandı! Bölgedeki 8 firmaya bildirim gitti 🚀','ok');
+  $('adminReqStatus').innerHTML='<span class="badge blue">Teklif bekliyor</span>';
+  $('lastReqSummary').innerHTML=`<b style="color:var(--text)">#1042 · ${state.selectedCat}</b> — Kadıköy → Maltepe · <span class="badge blue">Yayında</span>`;
+  showScreen('scr-offers');
+  $('offerList').innerHTML=`<div class="card" style="text-align:center;padding:28px"><div style="font-size:34px">📡</div><p class="muted" style="margin-top:8px">Firmalar talebini görüntülüyor…<br>İlk teklifler genelde 2-5 dk içinde gelir.</p></div>`;
+  let count=0;
+  const timer=setInterval(()=>{
+    count++;
+    if(count<=state.offers.length){ renderOffers(count); $('offerStatus').textContent=`${count} teklif geldi 🎉`; $('adminOfferCount').textContent=count;
+      if(count===1) toast('📩 İlk teklif geldi: Kadıköy Oto Kurtarma — ₺1.400','ok');
+    } else { clearInterval(timer); state.offersIn=true; }
+  }, 1800);
+}
+function renderOffers(n){
+  $('offerList').innerHTML = state.offers.slice(0,n).map((o,i)=>`
+    <div class="offer ${o.doping?'best':''}">
+      <div class="top"><span class="firm">${o.firm} ${o.doping?'<span class="badge doping">⚡ ÖNE ÇIKAN</span>':''}</span><span class="price">₺${o.price.toLocaleString('tr')}</span></div>
+      <div class="meta"><span class="stars">★ ${o.rating}</span><span>${o.jobs} iş</span><span>🕐 ${o.eta} varış</span></div>
+      <div class="muted" style="margin-bottom:10px">"${o.msg}"</div>
+      <button class="btn full" style="margin:0" onclick="acceptOffer(${i})">Bu Teklifi Seç → İletişimi Aç</button>
+    </div>`).join('');
+}
+function acceptOffer(i){
+  const o=state.offers[i];
+  spendCredit(`Talep #1042 — ${o.firm==='Kadıköy Oto Kurtarma'?'iletişim açıldı':'(diğer firma) iletişim'}`, o.firm==='Kadıköy Oto Kurtarma');
+  $('trackFirmName').textContent=o.firm+' — ₺'+o.price.toLocaleString('tr')+' · '+o.eta+' varış';
+  $('trackTel').textContent=o.tel;
+  $('rateFirmName').textContent=o.firm+' hizmetini değerlendir';
+  $('adminReqStatus').innerHTML='<span class="badge green">Eşleşti</span>';
+  $('lastReqSummary').innerHTML=`<b style="color:var(--text)">#1042 · ${state.selectedCat}</b> — ${o.firm} · <span class="badge green">Eşleşti</span>`;
+  toast(`✅ Eşleşme! ${o.firm} cüzdanından 1 kredi düştü, iletişim açıldı.`,'ok');
+  showScreen('scr-track'); startTracking();
+}
+function spendCredit(reason, isOurFirm){
+  if(isOurFirm){
+    state.credits--; state.spentMonth++;
+    state.ledger.unshift({d:'04.07', op:'Kredi harcama — iletişim açıldı', ref:reason.split(' — ')[0], delta:-1});
+    refreshWallet();
+  }
+}
+/* fake map çizimi */
+function drawMap(id, withTruck){
+  const el=$(id);
+  el.innerHTML=`
+    <svg viewBox="0 0 360 190" preserveAspectRatio="none">
+      <rect width="360" height="190" fill="#1b2436"/>
+      <path d="M0,60 L360,40" stroke="#2e3a52" stroke-width="14" fill="none"/>
+      <path d="M0,130 L360,150" stroke="#2e3a52" stroke-width="10" fill="none"/>
+      <path d="M90,0 L110,190" stroke="#2e3a52" stroke-width="8" fill="none"/>
+      <path d="M250,0 L240,190" stroke="#2e3a52" stroke-width="12" fill="none"/>
+      <path d="M40,55 C120,70 240,120 320,145" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/>
+      <rect x="20" y="80" width="45" height="30" rx="3" fill="#232c40"/>
+      <rect x="140" y="70" width="60" height="40" rx="3" fill="#232c40"/>
+      <rect x="280" y="60" width="50" height="35" rx="3" fill="#232c40"/>
+      <rect x="150" y="10" width="70" height="30" rx="3" fill="#232c40"/>
+    </svg>
+    <div class="pin" style="left:11%;top:32%">📍</div>
+    <div class="pin" style="left:89%;top:80%">🏁</div>
+    ${withTruck?'<div class="truck-marker" id="truckMk" style="left:11%;top:30%">🚛</div>':''}
+    <div class="map-label">${withTruck?'Canlı konum — 5 sn\'de bir güncellenir':'D-100 Göztepe → Maltepe Oto Sanayi · 6.2 km'}</div>`;
+}
+const trackStepDefs=[
+  {t:'Teklif kabul edildi', s:'İletişim açıldı, firma bilgilendirildi'},
+  {t:'Çekici yola çıktı', s:'Sürücü: Hasan T. · 34 KOK 01'},
+  {t:'Konumuna ulaştı', s:'Araç yükleniyor'},
+  {t:'Aracın yolda', s:'Varış noktasına gidiliyor'},
+  {t:'Teslim edildi', s:'İş tamamlandı ✓'},
+];
+let trackTimer=null;
+function startTracking(){
+  drawMap('trackMap', true);
+  let step=0;
+  const pts=[[11,30],[30,42],[52,58],[72,70],[89,78]];
+  const render=()=>{
+    $('trackSteps').innerHTML=trackStepDefs.map((s,i)=>`
+      <div class="step ${i<step?'done':i===step?'now':''}">
+        <div class="dot">${i<step?'✓':i+1}</div>
+        <div class="tx">${s.t}<small>${s.s}</small></div>
+      </div>`).join('');
+    const mk=$('truckMk'); if(mk){ mk.style.left=pts[Math.min(step,4)][0]+'%'; mk.style.top=pts[Math.min(step,4)][1]+'%'; }
+  };
+  render();
+  clearInterval(trackTimer);
+  trackTimer=setInterval(()=>{
+    step++;
+    if(step>=trackStepDefs.length){ clearInterval(trackTimer); $('finishBtn').style.display='block'; toast('🎉 Aracın teslim edildi!','ok'); return; }
+    render();
+    const msgs=['🚛 Çekici yola çıktı!','📍 Çekici konumuna ulaştı, araç yükleniyor','🛣️ Aracın yolda — canlı takip aktif','✅ Teslim edildi'];
+    toast(msgs[step-1],'ok');
+  }, 4000);
+}
+function setStars(n){ state.stars=n; [...$('rateStars').children].forEach((s,i)=>s.classList.toggle('on',i<n)); }
+function submitRating(){
+  toast(`⭐ ${state.stars} yıldız değerlendirmen kaydedildi. Teşekkürler!`,'ok');
+  $('lastReqSummary').innerHTML=`<b style="color:var(--text)">#1042 · ${state.selectedCat}</b> — Tamamlandı · <span class="stars">★ ${state.stars}</span>`;
+  renderMyReqs(); showScreen('scr-home');
+  document.querySelectorAll('.app-nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.app-nav button').classList.add('active');
+}
+function renderMyReqs(){
+  $('myReqList').innerHTML=`
+    <div class="card"><h4>#1042 · ${state.selectedCat} <span class="badge green" style="float:right">Tamamlandı</span></h4>
+      <div class="muted" style="margin-top:6px;line-height:1.8">Kadıköy → Maltepe · 04.07.2026<br>Kadıköy Oto Kurtarma · ₺1.400 · <span class="stars">★ ${state.stars}</span></div></div>
+    <div class="card"><h4>#0871 · Akü Takviye <span class="badge green" style="float:right">Tamamlandı</span></h4>
+      <div class="muted" style="margin-top:6px;line-height:1.8">Kadıköy (yerinde) · 18.05.2026<br>Anadolu Çekici 7/24 · ₺450 · <span class="stars">★ 4</span></div></div>
+    <div class="card"><h4>#0654 · Lastik <span class="badge red" style="float:right">İptal</span></h4>
+      <div class="muted" style="margin-top:6px;line-height:1.8">Ataşehir · 02.04.2026<br>Kendim çözdüm, talebi iptal ettim.</div></div>`;
+}
+renderMyReqs();
+
+/* ================== FİRMA ================== */
+function firmNav(id,btn){
+  document.querySelectorAll('#view-firm .sidebar .nav').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('#view-firm .panel-screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+function adminNav(id,btn){
+  document.querySelectorAll('#view-admin .sidebar .nav').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('#view-admin .panel-screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+function refreshWallet(){
+  ['creditBalance','creditBalance2','adminCredit'].forEach(id=>{ if($(id)) $(id).textContent=state.credits; });
+  $('creditBalance3').textContent=state.credits+' kredi';
+  $('spentThisMonth').textContent=state.spentMonth;
+  let bal=state.credits;
+  $('ledgerTable').innerHTML='<tr><th>Tarih</th><th>İşlem</th><th>Referans</th><th>Δ Kredi</th><th>Bakiye</th></tr>'+
+    state.ledger.map(l=>{
+      const row=`<tr><td>${l.d}</td><td>${l.op}</td><td class="muted">${l.ref}</td><td class="${l.delta>0?'pos':'neg'}">${l.delta>0?'+':''}${l.delta}</td><td>${bal}</td></tr>`;
+      bal-=l.delta; return row;
+    }).join('');
+}
+function renderLeads(){
+  const open=state.leads.filter(l=>!l.gone);
+  $('garajCount').textContent=open.filter(l=>!l.offered).length;
+  $('leadList').innerHTML=open.map(l=>`
+    <div class="lead ${l.offered?'offered':''}" id="lead-${l.id}">
+      <div class="l-info">
+        <span class="badge amber">${l.cat}</span> <span class="muted" style="font-size:11px">· ${l.time} · Talep #${l.id}</span>
+        <div class="route">${l.route}</div>
+        <div class="desc"><b style="color:var(--text)">Durum:</b> ${l.cond} — ${l.desc}</div>
+      </div>
+      <div class="l-side">
+        <span class="dist">📍 ${l.dist} uzakta</span>
+        ${l.offered
+          ? '<span class="badge green">✓ Teklif verildi — müşteri seçerse 1 kredi düşer</span>'
+          : `<button class="btn sm" onclick="openOfferModal(${l.id})">💬 Teklif Ver (Ücretsiz)</button>`}
+      </div>
+    </div>`).join('') || '<div class="card" style="text-align:center;padding:30px"><div style="font-size:30px">🧲</div><p class="muted" style="margin-top:8px">Şu an bölgende açık talep yok. Yeni talep gelince push bildirimi alacaksın.</p></div>';
+}
+let modalLeadId=null;
+function openOfferModal(id){
+  modalLeadId=id;
+  const l=state.leads.find(x=>x.id===id);
+  $('offerModalDesc').textContent=`Talep #${id} · ${l.route}`;
+  $('offerModal').classList.add('open');
+}
+function closeModal(){ $('offerModal').classList.remove('open'); }
+function submitOffer(){
+  const l=state.leads.find(x=>x.id===modalLeadId);
+  l.offered=true; closeModal(); renderLeads();
+  toast(`✅ Teklifin gönderildi: ₺${(+$('offerPrice').value).toLocaleString('tr')} · ${$('offerEta').value}. Müşteri seçerse bildirim alacaksın.`,'ok');
+  setTimeout(()=>{ if(Math.random()>0.5){ toast('🔔 Müşteri teklifini görüntüledi (demo)','ok'); } }, 6000);
+}
+function buyPack(name,credits,doping,price){
+  state.credits+=credits; state.dopingRights+=doping;
+  state.ledger.unshift({d:'04.07', op:name+' paketi satın alındı', ref:'iyzico #'+(88000+Math.floor(Math.random()*999)), delta:+credits});
+  refreshWallet(); $('dopingCount').textContent=state.dopingRights;
+  toast(`💳 ${name} satın alındı! +${credits} kredi${doping?` ve +${doping} doping hakkı`:''} yüklendi. (₺${price.toLocaleString('tr')} — demo, gerçek ödeme yok)`,'ok');
+}
+function activateDoping(){
+  if(state.dopingActive){ toast('Doping zaten aktif ⚡','err'); return; }
+  if(state.dopingRights<1){ toast('Doping hakkın kalmadı. Prime paketi alabilirsin.','err'); return; }
+  state.dopingRights--; state.dopingActive=true;
+  $('dopingCount').textContent=state.dopingRights;
+  $('dopingActive').innerHTML='<span style="color:var(--purple)">⚡ Aktif</span>';
+  $('dopingRemain').textContent='6 gün 23 saat kaldı';
+  $('dopingBtn').textContent='⚡ Doping Aktif — Üst Sıradasın'; $('dopingBtn').disabled=true;
+  toast('⚡ Doping aktif! Kadıköy/Çekici aramalarında 1. sıradasın. Çağrı gelmezse ücret iade edilir.','ok');
+}
+function findReturns(){
+  $('returnResults').innerHTML=`
+    <h4 style="margin:18px 0 10px">🎯 Rotana Uyan 2 Talep Bulundu</h4>
+    <div class="lead"><div class="l-info">
+      <span class="badge amber">🚛 Çekici</span> <span class="muted" style="font-size:11px">· Talep #1047</span>
+      <div class="route">Gebze OSB → Maltepe <span class="badge green">rota sapması: +2 km</span></div>
+      <div class="desc">Arızalı Fiat Doblo, sanayiye çekilecek. Dönüş güzergahının tam üstünde.</div>
+    </div><div class="l-side"><span class="dist">🕐 17:30 hazır</span><button class="btn sm" onclick="this.outerHTML='<span class=\\'badge green\\'>✓ Teklif verildi</span>';toast('Dönüş teklifi gönderildi! Boş dönüş yerine kazanç 💰','ok')">💬 Teklif Ver</button></div></div>
+    <div class="lead"><div class="l-info">
+      <span class="badge amber">🚛 Çekici</span> <span class="muted" style="font-size:11px">· Talep #1048</span>
+      <div class="route">Pendik → Kadıköy <span class="badge green">rota sapması: +4 km</span></div>
+      <div class="desc">Satılan araç alıcıya götürülecek (çalışır durumda, hasarsız).</div>
+    </div><div class="l-side"><span class="dist">🕐 18:00 hazır</span><button class="btn sm" onclick="this.outerHTML='<span class=\\'badge green\\'>✓ Teklif verildi</span>';toast('Dönüş teklifi gönderildi! 💰','ok')">💬 Teklif Ver</button></div></div>`;
+  toast('🔄 Gebze → Kadıköy rotanda 2 uygun talep bulundu','ok');
+}
+
+/* ================== ADMIN ================== */
+function approveFirm(rowId, name){
+  $(rowId).style.opacity='.35';
+  $(rowId).querySelector('td:last-child').innerHTML='<span class="badge green">✓ Onaylandı</span>';
+  const pf=$('pendingFirms'); pf.textContent=Math.max(0,+pf.textContent-1);
+  toast(`✅ ${name} onaylandı. Firmaya bilgilendirme SMS'i gönderildi.`,'ok');
+}
+function rejectFirm(rowId, name){
+  $(rowId).style.opacity='.35';
+  $(rowId).querySelector('td:last-child').innerHTML='<span class="badge red">✗ Reddedildi</span>';
+  const pf=$('pendingFirms'); pf.textContent=Math.max(0,+pf.textContent-1);
+  toast(`${name} başvurusu reddedildi.`,'err');
+}
+
+/* init */
+renderCats(); renderLeads(); refreshWallet();
+</script>
+</body>
+</html>
